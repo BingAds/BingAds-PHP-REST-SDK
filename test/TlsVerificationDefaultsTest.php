@@ -3,6 +3,7 @@
 namespace Microsoft\MsAds\Rest\Test;
 
 use GuzzleHttp\Client;
+use GuzzleHttp\ClientInterface;
 use Microsoft\MsAds\Rest\Api\CustomerManagementServiceApi;
 use Microsoft\MsAds\Rest\Auth\UriOAuthService;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +20,7 @@ class TlsVerificationDefaultsTest extends TestCase
 
         $client = $property->getValue($api);
 
-        self::assertInstanceOf(Client::class, $client);
+        self::assertInstanceOf(ClientInterface::class, $client);
         self::assertSame(true, $client->getConfig('verify'));
         self::assertSame(['https'], $client->getConfig('allow_redirects')['protocols']);
     }

@@ -1,6 +1,5 @@
 <?php
 
-use GuzzleHttp\Utils;
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\AddCampaignsRequest;
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\BiddingScheme;
 use Microsoft\MsAds\Rest\Model\CampaignManagementService\Campaign;
@@ -144,7 +143,7 @@ class ObjectSerializerTest extends TestCase
         $sanitized = ObjectSerializer::sanitizeForSerialization($object);
         print("\r\nSanitized object:\r\n");
         print_r($sanitized);
-        $httpBody = Utils::jsonEncode($sanitized);
+        $httpBody = json_encode($sanitized, JSON_THROW_ON_ERROR);
         print("\r\nSerialized and sanitized object:\r\n");
         print_r($httpBody);
         self::assertJsonStringEqualsJsonString($jsonValue, $httpBody);
