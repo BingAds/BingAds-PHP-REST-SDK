@@ -15,11 +15,11 @@ namespace Microsoft\MsAds\Rest\Api;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\InvalidArgumentException;
 use GuzzleHttp\Psr7\MultipartStream;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\RequestOptions;
-use GuzzleHttp\Utils;
 use JsonException;
 use Microsoft\MsAds\Rest\ApiException;
 use Microsoft\MsAds\Rest\Auth\ApiEnvironment;
@@ -74,6 +74,9 @@ abstract class AbstractServiceApi
                 'protocols' => ['https'],
             ],
         ]);
+        if (ClientInterface::MAJOR_VERSION >= 8) {
+            $this->client = new NetworkExceptionClient($this->client);
+        }
         $this->config = $config ?: Configuration::getDefaultConfiguration();
         $this->headerSelector = $selector ?: new HeaderSelector();
         $this->hostEnv = $hostEnv;
@@ -278,7 +281,7 @@ abstract class AbstractServiceApi
         $httpBody = '';
         if ($hasBodyParams && isset($requestParam)) {
             $httpBody = stripos($headers['Content-Type'], 'application/json') !== false
-                ? Utils::jsonEncode(ObjectSerializer::sanitizeForSerialization($requestParam))
+                ? $this->jsonEncode(ObjectSerializer::sanitizeForSerialization($requestParam))
                 : $requestParam;
         } elseif (!empty($formParams)) {
             if ($multipart) {
@@ -294,7 +297,7 @@ abstract class AbstractServiceApi
                 }
                 $httpBody = new MultipartStream($multipartContents);
             } elseif (stripos($headers['Content-Type'], 'application/json') !== false) {
-                $httpBody = Utils::jsonEncode($formParams);
+                $httpBody = $this->jsonEncode($formParams);
             } else {
                 $httpBody = ObjectSerializer::buildQuery($formParams);
             }
@@ -335,5 +338,14 @@ abstract class AbstractServiceApi
         );
 
         return $request->withHeader('Api-Revision', Manifest::SDK_API_REVISION);
+    }
+
+    private function jsonEncode($value): string
+    {
+        $json = json_encode($value);
+        if (JSON_ERROR_NONE !== json_last_error()) {
+            throw new InvalidArgumentException('json_encode error: '.json_last_error_msg());
+        }
+        return $json;
     }
 }
